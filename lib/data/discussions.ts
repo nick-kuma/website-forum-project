@@ -24,7 +24,8 @@ export type Post = {
 };
 
 export type Discussion = {
-  problem: Problem;
+  type: "problem" | "general";
+  problem?: Problem;
   title: string;
   question: Post;
   answers: Post[];
@@ -35,6 +36,8 @@ export type Discussion = {
 
 export const discussions: Record<string, Discussion> = {
   watermelon: {
+    type: "problem",
+
     problem: {
       name: "Watermelon",
       source: "Codeforces",
@@ -118,6 +121,8 @@ int main() {
   },
 
   "way-too-long-words": {
+    type: "problem",
+
     problem: {
       name: "Way Too Long Words",
       source: "Codeforces",
@@ -150,4 +155,32 @@ int main() {
       },
     ],
   },
+
+  "learning-dp": {
+  type: "general",
+
+  title: "How should I approach learning DP?",
+
+  question: {
+    id: "question-dp",
+    author: "username4",
+    authorInitial: "D",
+    createdAt: "2026-12-25T03:00:00.000Z",
+
+    content:
+      "I'm looking for a good progression of problems and concepts to learn dynamic programming. I've encountered basic DP problems before, but I struggle when the transitions get more complicated.",
+  },
+
+    answers: [
+        {
+        id: "answer-dp",
+        author: "username5",
+        authorInitial: "E",
+        createdAt: "2026-12-25T04:00:00.000Z",
+
+        content:
+            "I'd recommend starting with basic 1D DP, then moving to grid DP, knapsack, and eventually more advanced techniques. Focus on identifying the state and transitions.",
+        },
+    ],
+    },
 };

@@ -199,40 +199,42 @@ async function DiscussionContent({
 
           {/* Breadcrumb */}
           <div className="mb-6 text-sm text-muted-foreground">
-            Discussions / Problem discussion
+            Discussions / {discussion.type === "problem" ? "Problem discussion" : "General discussion"}
           </div>
 
-          {/* Problem information */}
-          <div className="mb-6 rounded-xl border border-border bg-card p-5">
-            <div className="mb-3 flex items-center gap-2">
-              <span className="rounded-md bg-blue-600/10 px-2.5 py-1 text-xs font-semibold text-blue-600">
-                {discussion.problem.source}
-              </span>
+          {/* Problem information - only shown for problem discussions */}
+          {discussion.type === "problem" && discussion.problem && (
+            <div className="mb-6 rounded-xl border border-border bg-card p-5">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="rounded-md bg-blue-600/10 px-2.5 py-1 text-xs font-semibold text-blue-600">
+                  {discussion.problem.source}
+                </span>
 
-              <span className="text-xs text-muted-foreground">
-                Problem {discussion.problem.code}
-              </span>
+                <span className="text-xs text-muted-foreground">
+                  Problem {discussion.problem.code}
+                </span>
+              </div>
+
+              <h1 className="text-2xl font-bold tracking-tight">
+                {discussion.problem.name}
+              </h1>
+
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <span className="rounded-md border border-border px-2.5 py-1 text-sm font-medium">
+                  {discussion.problem.rating}
+                </span>
+
+                <a
+                  href={discussion.problem.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-blue-600 hover:underline"
+                >
+                  View original problem ↗
+                </a>
+              </div>
             </div>
-
-            <h1 className="text-2xl font-bold tracking-tight">
-              {discussion.problem.name}
-            </h1>
-
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <span className="rounded-md border border-border px-2.5 py-1 text-sm font-medium">
-                {discussion.problem.rating}
-              </span>
-
-              <a
-                href={discussion.problem.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-blue-600 hover:underline"
-              >
-                View original problem ↗
-              </a>
-            </div>
-          </div>
+          )}
 
           {/* Original question */}
           <article className="rounded-xl border border-border bg-card p-5">
