@@ -1,15 +1,24 @@
 
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import Link from "next/link";
+
+import { Suspense } from "react";
 
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
 
+import { createClient } from "@/lib/supabase/server";
+
 import {
-  discussions,
+  mapDbPost,
+  mapDbProblem,
+  unwrapRelation,
+  type DbDiscussionRow,
+  type DbPostRow,
+  type Discussion,
   type Post,
 } from "@/lib/data/discussions";
+
 
 // Format timestamps in Jakarta time.
 function formatDateTime(value: string) {
@@ -23,6 +32,7 @@ function formatDateTime(value: string) {
     timeZone: "Asia/Jakarta",
   }).format(new Date(value));
 }
+
 
 // Reusable component for displaying attached code.
 function CodeDetails({ code }: { code: string }) {
@@ -38,6 +48,7 @@ function CodeDetails({ code }: { code: string }) {
     </details>
   );
 }
+
 
 // Reusable component for displaying post content,
 // optional code, and optional hints.
@@ -74,6 +85,7 @@ function PostContent({ post }: { post: Post }) {
   );
 }
 
+
 // Reusable component for displaying a post's author.
 function PostAuthor({
   post,
@@ -100,6 +112,7 @@ function PostAuthor({
   );
 }
 
+
 // Individual answer.
 function AnswerCard({ post }: { post: Post }) {
   return (
@@ -109,6 +122,7 @@ function AnswerCard({ post }: { post: Post }) {
     </article>
   );
 }
+
 
 // Main discussion page.
 export default function DiscussionPage({
@@ -129,7 +143,6 @@ export default function DiscussionPage({
   );
 }
 
-// Actual discussion content.
 async function DiscussionContent({
   params,
 }: {
@@ -137,20 +150,116 @@ async function DiscussionContent({
 }) {
   const { id } = await params;
 
-  const discussion = discussions[id];
+  const supabase = await createClient();
 
-  if (!discussion) {
+
+  // Fetch the discussion and its associated problem.
+  const {
+    data: rawDiscussion,
+    error: discussionError,
+  } = await supabase
+    .from("discussions")
+    .select(`
+      id,
+      type,
+      title,
+      problem:problems!discussions_problem_id_fkey (
+        name,
+        source_domain,
+        problem_code,
+        rating,
+        url,
+        source:problem_sources!problems_source_id_fkey (
+          name
+        )
+      )
+    `)
+    .eq("id", id)
+    .maybeSingle();
+
+  if (discussionError) {
+    console.error("Error loading discussion:", discussionError);
+    throw new Error("Unable to load this discussion.");
+  }
+
+  if (!rawDiscussion) {
     notFound();
   }
 
-  // Sidebar navigation.
-  const navigation = [
-    { icon: "⌂", label: "Home", href: "/" },
-    { icon: "▤", label: "Discussions", href: "/discussions" },
-    { icon: "✎", label: "Editorials", href: "/editorials" },
-    { icon: "⌘", label: "Roadmap & Resources", href: "/roadmap" },
-    { icon: "◈", label: "Announcements", href: "/announcements" },
-  ];
+  const discussionRow =
+    rawDiscussion as unknown as DbDiscussionRow;
+
+
+  // Fetch its question, answers, authors, and hints.
+  const {
+    data: rawPosts,
+    error: postsError,
+  } = await supabase
+    .from("posts")
+    .select(`
+      id,
+      discussion_id,
+      post_type,
+      author_id,
+      content,
+      code,
+      created_at,
+      author:profiles!posts_author_id_fkey (
+        username
+      ),
+      hints (
+        id,
+        content,
+        position
+      )
+    `)
+    .eq("discussion_id", id)
+    .order("created_at", { ascending: true });
+
+  if (postsError) {
+    console.error("Error loading discussion posts:", postsError);
+    throw new Error("Unable to load discussion posts.");
+  }
+
+  const postRows = (rawPosts ?? []) as unknown as DbPostRow[];
+
+
+  // Separate the original question and its answers.
+  const questionRow = postRows.find(
+    (post) => post.post_type === "question"
+  );
+
+  if (!questionRow) {
+    notFound();
+  }
+
+  const answerRows = postRows.filter(
+    (post) => post.post_type === "answer"
+  );
+
+
+  // Convert database data into the frontend structure.
+  const problem = mapDbProblem(
+    unwrapRelation(discussionRow.problem)
+  );
+
+  const discussion: Discussion = {
+    id: discussionRow.id,
+
+    type:
+      discussionRow.type === "general"
+        ? "general"
+        : "problem",
+
+    title: discussionRow.title,
+
+    question: mapDbPost(questionRow),
+
+    answers: answerRows.map(mapDbPost),
+
+    ...(problem ? { problem } : {}),
+  };
+
 
   return (
     <main className="min-h-screen bg-background text-foreground">
@@ -185,6 +294,7 @@ async function DiscussionContent({
             </span>
           </div>
 
+
           {/* Problem information */}
           {discussion.type === "problem" && discussion.problem && (
             <div className="mb-6 rounded-xl border border-border bg-card p-5">
@@ -193,9 +303,11 @@ async function DiscussionContent({
                   {discussion.problem.source}
                 </span>
 
-                <span className="text-xs text-muted-foreground">
-                  Problem {discussion.problem.code}
-                </span>
+                {discussion.problem.code && (
+                  <span className="text-xs text-muted-foreground">
+                    Problem {discussion.problem.code}
+                  </span>
+                )}
               </div>
 
               <h1 className="text-2xl font-bold tracking-tight">
@@ -203,9 +315,11 @@ async function DiscussionContent({
               </h1>
 
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <span className="rounded-md border border-border px-2.5 py-1 text-sm font-medium">
-                  {discussion.problem.rating}
-                </span>
+                {discussion.problem.rating && (
+                  <span className="rounded-md border border-border px-2.5 py-1 text-sm font-medium">
+                    {discussion.problem.rating}
+                  </span>
+                )}
 
                 <a
                   href={discussion.problem.url}
@@ -218,6 +332,7 @@ async function DiscussionContent({
               </div>
             </div>
           )}
+
 
           {/* Original question */}
           <article className="rounded-xl border border-border bg-card p-5">
@@ -232,6 +347,7 @@ async function DiscussionContent({
 
             <PostContent post={discussion.question} />
           </article>
+
 
           {/* Answers */}
           <div className="mt-8">
@@ -252,6 +368,7 @@ async function DiscussionContent({
               <AnswerCard key={answer.id} post={answer} />
             ))}
           </div>
+
 
           {/* Reply prompt */}
           <div className="mt-6 rounded-xl border border-dashed border-border p-5 text-center">

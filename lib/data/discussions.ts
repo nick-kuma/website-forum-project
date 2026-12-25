@@ -1,9 +1,11 @@
 
+export type DiscussionType = "problem" | "general";
+
 export type Problem = {
   name: string;
   source: string;
   code: string;
-  rating: string;
+  rating?: string;
   url: string;
 };
 
@@ -12,7 +14,6 @@ export type Hint = {
   content: string;
 };
 
-// The common structure for questions and answers.
 export type Post = {
   id: string;
   author: string;
@@ -23,164 +24,125 @@ export type Post = {
   hints?: Hint[];
 };
 
+export type DiscussionSummary = {
+  id: string;
+  type: DiscussionType;
+  problem?: Problem;
+  title: string;
+  question: Post;
+  answerCount: number;
+};
+
 export type Discussion = {
-  type: "problem" | "general";
+  id: string;
+  type: DiscussionType;
   problem?: Problem;
   title: string;
   question: Post;
   answers: Post[];
 };
 
-// Temporary sample data.
-// Supabase will eventually replace this object.
 
-export const discussions: Record<string, Discussion> = {
-  watermelon: {
-    type: "problem",
+// Database row types used by both discussion pages.
 
-    problem: {
-      name: "Watermelon",
-      source: "Codeforces",
-      code: "4A",
-      rating: "800",
-      url: "https://codeforces.com/problemset/problem/4/A",
-    },
+export type DbRelation<T> = T | T[] | null;
 
-    title: "Why doesn't my approach work?",
-
-    question: {
-      id: "question-watermelon",
-      author: "username",
-      authorInitial: "U",
-      createdAt: "2026-12-24T07:00:00.000Z",
-
-      content:
-        "I understand that the number needs to be even, but I'm having trouble understanding the edge cases. Why doesn't every even number have a valid split? Could someone give me a hint?",
-
-      code: `#include <bits/stdc++.h>
-using namespace std;
-
-int main() {
-    int w;
-    cin >> w;
-
-    if (w % 2 == 0) {
-        cout << "YES\\n";
-    } else {
-        cout << "NO\\n";
-    }
-}`,
-    },
-
-    answers: [
-      {
-        id: "answer-1",
-        author: "username2",
-        authorInitial: "A",
-        createdAt: "2026-12-24T08:00:00.000Z",
-
-        content:
-          "Remember that both pieces need to be positive and even. Think about the smallest possible value for each piece.",
-      },
-
-      {
-        id: "answer-2",
-        author: "username3",
-        authorInitial: "B",
-        createdAt: "2026-12-24T08:30:00.000Z",
-
-        content:
-          "Try thinking through these hints:",
-
-        hints: [
-          {
-            id: "hint-1",
-            content: "What is the smallest positive even weight?",
-          },
-          {
-            id: "hint-2",
-            content:
-              "You need two pieces, and each must be at least that minimum value.",
-          },
-          {
-            id: "hint-3",
-            content:
-              "A valid split exists when the original weight is even and greater than 2.",
-          },
-        ],
-
-        code: `int main() {
-    int w;
-    cin >> w;
-
-    cout << (w > 2 && w % 2 == 0
-        ? "YES" : "NO") << '\\n';
-}`,
-      },
-    ],
-  },
-
-  "way-too-long-words": {
-    type: "problem",
-
-    problem: {
-      name: "Way Too Long Words",
-      source: "Codeforces",
-      code: "71A",
-      rating: "800",
-      url: "https://codeforces.com/problemset/problem/71/A",
-    },
-
-    title: "How should I handle string abbreviation?",
-
-    question: {
-      id: "question-71a",
-      author: "username4",
-      authorInitial: "D",
-      createdAt: "2026-12-23T10:00:00.000Z",
-
-      content:
-        "I understand that I need to abbreviate long words, but I'm not sure how to construct the resulting string. Is there a simple way to do this?",
-    },
-
-    answers: [
-      {
-        id: "answer-3",
-        author: "username5",
-        authorInitial: "E",
-        createdAt: "2026-12-23T10:30:00.000Z",
-
-        content:
-          "You can use the first character, then the number of characters between the first and last, and finally the last character.",
-      },
-    ],
-  },
-
-  "learning-dp": {
-  type: "general",
-
-  title: "How should I approach learning DP?",
-
-  question: {
-    id: "question-dp",
-    author: "username4",
-    authorInitial: "D",
-    createdAt: "2026-12-25T03:00:00.000Z",
-
-    content:
-      "I'm looking for a good progression of problems and concepts to learn dynamic programming. I've encountered basic DP problems before, but I struggle when the transitions get more complicated.",
-  },
-
-    answers: [
-        {
-        id: "answer-dp",
-        author: "username5",
-        authorInitial: "E",
-        createdAt: "2026-12-25T04:00:00.000Z",
-
-        content:
-            "I'd recommend starting with basic 1D DP, then moving to grid DP, knapsack, and eventually more advanced techniques. Focus on identifying the state and transitions.",
-        },
-    ],
-    },
+export type DbProblemRow = {
+  name: string;
+  source_domain: string;
+  problem_code: string | null;
+  rating: number | null;
+  url: string;
+  source: DbRelation<{
+    name: string;
+  }>;
 };
+
+export type DbDiscussionRow = {
+  id: string;
+  type: string;
+  title: string;
+  problem: DbRelation<DbProblemRow>;
+};
+
+export type DbPostRow = {
+  id: string;
+  discussion_id: string | null;
+  post_type: string;
+  author_id: string | null;
+  content: string;
+  code: string | null;
+  created_at: string;
+
+  author: DbRelation<{
+    username: string | null;
+  }>;
+
+  hints?: {
+    id: string;
+    content: string;
+    position: number;
+  }[] | null;
+};
+
+
+// Supabase relationships can return either one object
+// or an array. This helper handles both.
+
+export function unwrapRelation<T>(
+  value: DbRelation<T> | undefined
+): T | null {
+  if (Array.isArray(value)) {
+    return value[0] ?? null;
+  }
+
+  return value ?? null;
+}
+
+
+// Convert a database problem into the frontend format.
+
+export function mapDbProblem(
+  row: DbProblemRow | null
+): Problem | undefined {
+  if (!row) return undefined;
+
+  const source = unwrapRelation(row.source);
+
+  return {
+    name: row.name,
+    source: source?.name ?? row.source_domain ?? "Unknown source",
+    code: row.problem_code ?? "",
+    rating:
+      row.rating === null
+        ? undefined
+        : String(row.rating),
+    url: row.url,
+  };
+}
+
+
+// Convert a database post into the frontend format.
+
+export function mapDbPost(row: DbPostRow): Post {
+  const profile = unwrapRelation(row.author);
+
+  const author = profile?.username?.trim() || "Deleted user";
+
+  const hints = [...(row.hints ?? [])]
+    .sort((a, b) => a.position - b.position)
+    .map((hint) => ({
+      id: hint.id,
+      content: hint.content,
+    }));
+
+  return {
+    id: row.id,
+    author,
+    authorInitial: author.charAt(0).toUpperCase() || "?",
+    createdAt: row.created_at,
+    content: row.content,
+    ...(row.code ? { code: row.code } : {}),
+    ...(hints.length > 0 ? { hints } : {}),
+  };
+}
