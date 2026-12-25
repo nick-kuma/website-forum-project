@@ -1,5 +1,6 @@
 
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import {
   discussions,
@@ -106,7 +107,27 @@ function AnswerCard({ post }: { post: Post }) {
 }
 
 // Main discussion page.
-export default async function DiscussionPage({
+// Suspense handles the asynchronous discussion ID.
+export default function DiscussionPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-7xl px-6 py-8">
+          Loading discussion...
+        </div>
+      }
+    >
+      <DiscussionContent params={params} />
+    </Suspense>
+  );
+}
+
+// Actual discussion content.
+async function DiscussionContent({
   params,
 }: {
   params: Promise<{ id: string }>;
