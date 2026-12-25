@@ -6,6 +6,9 @@ import { useState } from "react";
 
 import { discussions } from "@/lib/data/discussions";
 
+import Header from "@/components/layout/Header";
+import Sidebar from "@/components/layout/Sidebar";
+
 type Filter = "all" | "problem" | "general";
 
 // Format timestamps in Jakarta time.
@@ -68,56 +71,13 @@ export default function DiscussionsPage() {
     <main className="min-h-screen bg-background text-foreground">
 
       {/* Top navigation */}
-      <header className="border-b border-border">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 font-bold text-white">
-              CP
-            </div>
-
-            <span className="text-lg font-bold tracking-tight">
-              CP Hub
-            </span>
-          </Link>
-
-          <span className="hidden text-sm text-muted-foreground sm:block">
-            Competitive Programming Community
-          </span>
-        </div>
-      </header>
+      <Header />
 
       {/* Main layout */}
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-8 lg:grid-cols-[220px_minmax(0,1fr)]">
 
         {/* Sidebar */}
-        <aside className="hidden lg:block">
-          <p className="mb-4 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Navigation
-          </p>
-
-          <nav className="space-y-1">
-            {[
-              ["⌂", "Home", "/"],
-              ["▤", "Discussions", "/discussions"],
-              ["✎", "Editorials", "/editorials"],
-              ["⌘", "Roadmap & Resources", "/roadmap"],
-              ["◈", "Announcements", "/announcements"],
-            ].map(([icon, label, href]) => (
-              <Link
-                key={label}
-                href={href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
-                  label === "Discussions"
-                    ? "bg-blue-600/10 font-semibold text-blue-600"
-                    : "text-muted-foreground hover:bg-muted"
-                }`}
-              >
-                <span>{icon}</span>
-                {label}
-              </Link>
-            ))}
-          </nav>
-        </aside>
+        <Sidebar />
 
         {/* Discussion feed */}
         <section className="min-w-0">
