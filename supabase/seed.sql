@@ -1,0 +1,3 @@
+-- CP Hub reference data is inserted by the initial schema migration so that
+-- remote deployments created with `supabase db push` receive the official
+-- problem-source registry as well. This seed file is intentionally empty.
